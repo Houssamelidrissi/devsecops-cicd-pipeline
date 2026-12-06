@@ -1,54 +1,45 @@
-# Chaîne CI/CD sécurisée (DevSecOps) — PFA EMSI 2026-2027
+# Chaîne CI/CD sécurisée (DevSecOps) — PFA CIR 2026-2027
 
-**Auteurs :** Youssef El Hanafi, Houssam El Idrissi  
-**Encadrant :** Hatim Jaadouni
+Pipeline DevSecOps complet et modulaire (**GitHub Actions**) conçu pour analyser, tester, signer et déployer une **application déjà existante** (par défaut `bkimminich/juice-shop:latest` ou tout dépôt/image configuré via `TARGET_IMAGE` ou placé dans `target-app/`).
 
-## Architecture actuelle (Socle Phases 1 & 2)
+## Architecture de la chaîne
 
 ```text
-.
-├── .github/
-│   ├── workflows/ci.yml      # Pipeline CI initial durci (GitHub Actions)
-│   └── dependabot.yml        # Mises à jour automatisées (Actions + pip)
-├── app/
-│   └── __init__.py           # Application Flask + SQLAlchemy (/health, /api/items)
-├── tests/
-│   └── test_app.py           # Tests unitaires et API (pytest)
-├── docs/
-│   └── github-actions-setup.md
-├── Dockerfile                # Image slim non-root avec HEALTHCHECK
-├── docker-compose.yml        # Stack locale Flask + PostgreSQL 16
-├── requirements.txt
-├── requirements-dev.txt
-└── wsgi.py
+Commit / PR
+  ├── Pre-commit (.pre-commit-config.yaml) : Gitleaks, Hadolint, detect-private-key
+  ├── Secrets       : Gitleaks (JSON + SARIF -> GitHub Security)
+  ├── SAST          : Semgrep CE (multi-langages & OWASP Top 10)
+  ├── SCA/Licences  : Trivy FS
+  ├── IaC Security  : Checkov + Trivy Config + Hadolint (Terraform, K8s, Compose)
+  ├── Conteneur     : Trivy Image + SBOM Syft (CycloneDX & SPDX)
+  ├── Staging/DAST  : Docker Compose durci + OWASP ZAP Baseline
+  ├── Quality Gate  : scripts/quality_gate.py (policy.yml + exceptions.yml + métriques)
+  ├── Centralisation: DefectDojo API v2 (conditionnel) + Prometheus/Grafana
+  └── Livraison     : Push GHCR + Signature Keyless OIDC & Attestation SBOM (Cosign)
 ```
 
-## Démarrage rapide en local
+## Structure du dépôt
+
+- [`.github/workflows/devsecops.yml`](.github/workflows/devsecops.yml) : pipeline CI/CD DevSecOps complet (actions épinglées par SHA, `permissions: {}` par défaut).
+- [`.github/workflows/scorecard.yml`](.github/workflows/scorecard.yml) : audit hebdomadaire OpenSSF Scorecard de la chaîne elle-même.
+- [`.github/CODEOWNERS`](.github/CODEOWNERS) & [`.github/dependabot.yml`](.github/dependabot.yml) : revue obligatoire et mises à jour automatisées.
+- [`security/`](security/) : `policy.yml`, `exceptions.yml` (avec expiration), `.gitleaks.toml`.
+- [`scripts/`](scripts/) : `quality_gate.py` (évaluateur + résumé GitHub + métriques) et `defectdojo_upload.py`.
+- [`infra/`](infra/) : Terraform (`infra/terraform/`), Kubernetes durci (`infra/k8s/`), Docker Compose staging (`infra/staging/`), Policy-as-Code Kyverno & OPA (`infra/policies/`).
+- [`monitoring/`](monitoring/) : stack locale Prometheus + Grafana.
+- [`docs/`](docs/) : guides d'architecture, sécurité GitHub Actions et politique de vulnérabilités.
+
+## Brancher votre application existante
+
+1. **Par image existante** : définir la variable de dépôt GitHub `TARGET_IMAGE` (ex. `ghcr.io/mon-org/mon-app:1.0.0`) ou la saisir au lancement manuel (`workflow_dispatch`).
+2. **Par code source + Dockerfile** : placer le code et le `Dockerfile` dans `target-app/` (ou à la racine). Le pipeline exécute automatiquement Gitleaks, Semgrep, Trivy FS, Hadolint, le build Docker, le scan image, le SBOM, le déploiement staging et ZAP.
+
+## Tests locaux du Quality Gate
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -r requirements-dev.txt
-ruff check .
+pip install -r requirements-ci.txt
+ruff check scripts tests
 pytest -v
 ```
-
-Avec Docker Compose :
-
-```powershell
-Copy-Item .env.example .env
-docker compose up --build
-```
-
-## Feuille de route (Cahier des charges)
-
-- [x] **Phase 1 (Socle)** : Application Flask + PostgreSQL conteneurisée et testée
-- [x] **Phase 2** : Pipeline CI/CD initial GitHub Actions (permissions minimales, actions épinglées par SHA)
-- [ ] **Phase 3** : Secrets (Gitleaks), SAST (Semgrep CE), SCA (Trivy)
-- [ ] **Phase 4** : Scan d'image Docker (Trivy)
-- [ ] **Phase 5** : Analyse IaC (Checkov + Trivy config)
-- [ ] **Phase 6** : Tests DAST en staging (OWASP ZAP)
-- [ ] **Phase 7** : Quality Gates bloquants et gestion des exceptions
-- [ ] **Phase 8** : SBOM (Syft), signature keyless (Cosign) et publication GHCR
-- [ ] **Phase 9** : Tableau de bord centralisé (DefectDojo) et métriques
-- [ ] **Phase 10** : Tests comparatifs avant/après DevSecOps et documentation finale

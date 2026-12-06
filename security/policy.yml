@@ -1,0 +1,33 @@
+# Politique de sécurité du pipeline DevSecOps (Quality Gates)
+# Passer mode à "audit" lors de la phase d'observation initiale, puis "blocking".
+mode: blocking
+
+thresholds:
+  secrets:
+    tool: gitleaks
+    max_total: 0
+
+  sast:
+    tool: semgrep
+    max_critical: 0
+    max_high: 0
+
+  sca:
+    tool: trivy-fs
+    max_critical: 0
+    max_high: 0
+
+  container:
+    tool: trivy-image
+    max_critical: 0
+    max_high: 0
+
+  iac:
+    tool: checkov
+    max_critical: 0
+    max_high: 0
+
+  dast:
+    tool: owasp-zap
+    max_high: 0
+    max_medium: 10

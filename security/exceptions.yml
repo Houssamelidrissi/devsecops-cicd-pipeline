@@ -1,0 +1,9 @@
+# Registre des exceptions et faux positifs justifiés
+# Une exception expirée provoque automatiquement l'échec du Quality Gate.
+exceptions:
+  - id: "EXC-001"
+    tool: "checkov"
+    rule_id: "CKV_DOCKER_7"
+    reason: "Image de démonstration externe configurable (TARGET_IMAGE) hors environnement de production."
+    approved_by: "Encadrant / Responsable Sécurité"
+    expires_at: "2027-06-30"

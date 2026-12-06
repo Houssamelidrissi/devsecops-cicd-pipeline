@@ -1,0 +1,16 @@
+title = "Configuration Gitleaks - Chaîne DevSecOps"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Exclusions contrôlées pour exemples et rapports générés"
+paths = [
+  '''^\.env\.example$''',
+  '''^reports/''',
+  '''^docs/''',
+]
+regexes = [
+  '''remplacer_en_local_uniquement''',
+  '''dev_validation_only''',
+]

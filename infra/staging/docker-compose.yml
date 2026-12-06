@@ -1,0 +1,30 @@
+services:
+  app:
+    image: ${TARGET_IMAGE:-bkimminich/juice-shop:latest}
+    container_name: devsecops-staging-app
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${STAGING_PORT:-3000}:3000"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp:noexec,nosuid,size=64m
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:3000/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - staging_net
+
+networks:
+  staging_net:
+    driver: bridge

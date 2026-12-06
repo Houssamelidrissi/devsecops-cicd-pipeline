@@ -1,27 +1,24 @@
-# Configuration de GitHub Actions (Phase 2)
+# Configuration de GitHub Actions & Durcissement (Phase 5)
 
-Ce document décrit les mesures appliquées dès le pipeline initial (`.github/workflows/ci.yml`), conformément à la section *Sécurisation de la chaîne* du cahier des charges.
+Ce document décrit les mesures de sécurité appliquées sur la chaîne elle-même (`.github/workflows/devsecops.yml` et `.github/workflows/scorecard.yml`).
 
-## 1. Mesures de durcissement appliquées dans `ci.yml`
+## 1. Contrôles intégrés dans les workflows
 
-- **Moindre privilège (`permissions: {}`)** : aucune permission par défaut au niveau du workflow ; chaque job déclare uniquement `contents: read`.
-- **Épinglage par empreinte SHA (`uses: owner/action@<sha>`)** : toutes les actions tierces sont épinglées sur un commit immuable (contre-mesure directe face aux compromissions de tags comme *tj-actions*, 2025).
-- **Désactivation de la persistance du token Git (`persist-credentials: false`)** : évite qu'un step ultérieur réutilise le jeton `GITHUB_TOKEN` depuis `.git/config`.
-- **Runners éphémères (`ubuntu-latest`)** et `timeout-minutes` bornés.
-- **Dependabot (`.github/dependabot.yml`)** : maintient à jour les empreintes SHA des actions et les paquets Python via Pull Requests.
+- **Moindre privilège (`permissions: {}`)** : aucune permission accordée par défaut ; chaque job déclare strictement ce dont il a besoin (`contents: read`, `security-events: write`, `packages: write`, `id-token: write`).
+- **Épinglage par empreinte SHA (`uses: owner/action@<sha>`)** : toutes les actions tierces sont verrouillées sur un commit immuable (protection contre la compromission de tags).
+- **Désactivation de la persistance des identifiants (`persist-credentials: false`)** sur `actions/checkout`.
+- **Signature OIDC sans clé statique (`cosign sign --yes`)** : aucun secret privé de signature stocké dans GitHub.
+- **Audit automatisé OpenSSF Scorecard** (`scorecard.yml`) : vérifie chaque semaine l'état de durcissement du dépôt.
+- **Dependabot (`.github/dependabot.yml`)** et **CODEOWNERS (`.github/CODEOWNERS`)**.
 
-## 2. Configuration recommandée sur le dépôt GitHub
+## 2. Paramétrage à activer sur GitHub (Settings)
 
-Une fois le dépôt créé et poussé sur GitHub (`Settings` du dépôt) :
-
-1. **Protection de la branche `main`** (*Settings → Branches → Add branch ruleset* ou *Branch protection rule*) :
-   - Cocher **Require a pull request before merging** (au moins 1 approbation).
-   - Cocher **Require status checks to pass before merging** et sélectionner :
-     - `Lint & Tests unitaires`
-     - `Build et vérification de l'image Docker`
-   - Cocher **Require branches to be up to date before merging**.
-   - Cocher **Do not allow bypassing the above settings**.
-2. **Sécurité des Actions** (*Settings → Actions → General*) :
-   - **Workflow permissions** : sélectionner *Read repository contents and packages permissions* (lecture seule par défaut).
-3. **Environnements** (*Settings → Environments*) :
-   - Créer `staging` et `production` (avec *Required reviewers* sur `production` pour les phases ultérieures).
+1. **Protection de la branche `main`** (*Settings → Branches → Branch protection / Ruleset*) :
+   - Exiger une Pull Request et l'approbation des `CODEOWNERS`.
+   - Exiger la réussite des contrôles : `Tests unitaires Quality Gate & Lint`, `Secrets (Gitleaks)`, `SAST (Semgrep CE)`, `SCA & Licences (Trivy FS)`, `IaC Security (Checkov + Trivy)`, `Conteneur (Trivy) & SBOM (Syft)`, `Staging Compose + DAST (OWASP ZAP)`, `Quality Gate & Centralisation`.
+   - Exiger des commits signés (*Require signed commits*) si activé pour l'équipe.
+2. **Permissions Actions** (*Settings → Actions → General*) :
+   - Sélectionner *Read repository contents and packages permissions* par défaut.
+3. **Variables & Secrets optionnels** :
+   - Variable `TARGET_IMAGE` : image de votre application existante (défaut : `bkimminich/juice-shop:latest`).
+   - Variable `DEFECTDOJO_URL` + Secret `DEFECTDOJO_API_KEY` : pour activer l'envoi automatique vers DefectDojo.
