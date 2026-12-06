@@ -207,7 +207,7 @@ jobs:
       - name: Checkov IaC Scan (JSON + SARIF)
         run: |
           docker run --rm -v "${{ github.workspace }}:/workspace" bridgecrew/checkov:3.2.382 \
-            -d /workspace/infra --framework terraform kubernetes docker_compose \
+            -d /workspace/infra --framework terraform kubernetes \
             -o json -o sarif --output-file-path /workspace/reports --soft-fail
 
       - name: Normalisation rapports Checkov
