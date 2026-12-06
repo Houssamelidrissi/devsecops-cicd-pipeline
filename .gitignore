@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Databases & local env
+*.db
+*.sqlite3
+.env
+
+# Reports / scans
+reports/
+*.sarif
+sbom*.json
