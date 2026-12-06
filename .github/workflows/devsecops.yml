@@ -145,6 +145,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Préparation dossier rapports
+        run: mkdir -p reports
+
       - name: Trivy FS (JSON)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
@@ -191,6 +194,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Préparation dossier rapports
+        run: mkdir -p reports
+
       - name: Hadolint (si Dockerfile présent)
         if: ${{ hashFiles('Dockerfile', 'target-app/Dockerfile') != '' }}
         uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0
@@ -199,17 +205,13 @@ jobs:
           recursive: true
 
       - name: Checkov IaC Scan (JSON + SARIF)
-        uses: bridgecrewio/checkov-action@99bb2caf247dfd9f03cf984373bc6043d4e32ebf # v12.1347.0
-        with:
-          directory: infra
-          framework: terraform,kubernetes,docker_compose
-          output_format: json,sarif
-          output_file_path: reports
-          soft_fail: true
+        run: |
+          docker run --rm -v "${{ github.workspace }}:/workspace" bridgecrew/checkov:3.2.382 \
+            -d /workspace/infra --framework terraform kubernetes docker_compose \
+            -o json -o sarif --output-file-path /workspace/reports --soft-fail
 
       - name: Normalisation rapports Checkov
         run: |
-          mkdir -p reports
           if [ -f reports/results_json.json ]; then mv reports/results_json.json reports/checkov.json; fi
           if [ -f reports/results_sarif.sarif ]; then mv reports/results_sarif.sarif reports/checkov.sarif; fi
 
@@ -270,6 +272,9 @@ jobs:
           fi
           docker save "$IMG" -o "$LOCAL_TAR"
           echo "image=$IMG" >> "$GITHUB_OUTPUT"
+
+      - name: Préparation dossier rapports
+        run: mkdir -p reports
 
       - name: Scan Trivy Image (JSON)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -385,12 +390,21 @@ jobs:
   quality-gate:
     name: Quality Gate & Centralisation
     needs: [secrets-scan, sast-scan, sca-scan, iac-scan, container-and-sbom, staging-and-dast]
-    if: always()
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
     steps:
+      - name: Vérification des jobs en amont
+        run: |
+          for res in "${{ needs.secrets-scan.result }}" "${{ needs.sast-scan.result }}" "${{ needs.sca-scan.result }}" "${{ needs.iac-scan.result }}" "${{ needs.container-and-sbom.result }}" "${{ needs.staging-and-dast.result }}"; do
+            if [ "$res" = "failure" ]; then
+              echo "Un job d'analyse amont a échoué — Quality Gate bloqué."
+              exit 1
+            fi
+          done
+
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -473,8 +487,10 @@ jobs:
       - name: Re-tag, Push GHCR, Signature Keyless & Attestation SBOM
         env:
           SRC_IMAGE: ${{ needs.container-and-sbom.outputs.target_image }}
-          DEST_IMAGE: ${{ env.GHCR_IMAGE }}:${{ github.sha }}
+          RAW_REPO: ${{ github.repository }}
         run: |
+          REPO_LOWER=$(echo "$RAW_REPO" | tr '[:upper:]' '[:lower:]')
+          DEST_IMAGE="ghcr.io/${REPO_LOWER}:${{ github.sha }}"
           docker load -i target-image.tar
           docker tag "$SRC_IMAGE" "$DEST_IMAGE"
           DIGEST=$(docker push "$DEST_IMAGE" | grep -oE 'sha256:[a-f0-9]{64}' | tail -n1)
