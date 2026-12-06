@@ -381,7 +381,7 @@ jobs:
           path: reports/*
 
   # ==========================================================
-  # PHASE 6 : Quality Gate + Métriques + DefectDojo
+  # PHASE 6 : Quality Gate + Métriques + SonarQube
   # ==========================================================
   quality-gate:
     name: Quality Gate & Centralisation
@@ -420,12 +420,23 @@ jobs:
       - name: Installation PyYAML
         run: pip install PyYAML==6.0.2
 
-      - name: Export vers DefectDojo (si configuré)
-        if: ${{ vars.DEFECTDOJO_URL != '' }}
+      - name: Analyse & Import SARIF vers SonarQube (si configuré)
+        if: ${{ vars.SONAR_HOST_URL != '' }}
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        continue-on-error: true
         env:
-          DEFECTDOJO_URL: ${{ vars.DEFECTDOJO_URL }}
-          DEFECTDOJO_API_KEY: ${{ secrets.DEFECTDOJO_API_KEY }}
-        run: python scripts/defectdojo_upload.py --reports-dir reports
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
+        with:
+          args: >
+            -Dsonar.projectKey=${{ github.event.repository.name }}
+
+      - name: Synchronisation métriques SonarQube (si configuré)
+        if: ${{ vars.SONAR_HOST_URL != '' }}
+        env:
+          SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: python scripts/sonarqube_sync.py --project-key "${{ github.event.repository.name }}"
 
       - name: Évaluation du Quality Gate
         run: python scripts/quality_gate.py --reports-dir reports --policy security/policy.yml --exceptions security/exceptions.yml

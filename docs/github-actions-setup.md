@@ -21,4 +21,4 @@ Ce document décrit les mesures de sécurité appliquées sur la chaîne elle-m�
    - Sélectionner *Read repository contents and packages permissions* par défaut.
 3. **Variables & Secrets optionnels** :
    - Variable `TARGET_IMAGE` : image de votre application existante (défaut : `bkimminich/juice-shop:latest`).
-   - Variable `DEFECTDOJO_URL` + Secret `DEFECTDOJO_API_KEY` : pour activer l'envoi automatique vers DefectDojo.
+   - Variable `SONAR_HOST_URL` + Secret `SONAR_TOKEN` : pour activer l'analyse et l'import des rapports SARIF vers SonarQube.

@@ -27,7 +27,7 @@ Chaque exception doit comporter :
 
 ## 4. Cycle de traitement d'une vulnérabilité
 
-1. **Détection** (PR / push) et centralisation (GitHub Security SARIF + DefectDojo via `scripts/defectdojo_upload.py`).
+1. **Détection** (PR / push) et centralisation (GitHub Security SARIF + SonarQube via `sonar-project.properties` et `scripts/sonarqube_sync.py`).
 2. **Qualification** (vérification exploitabilité, score CVSS / faux positif).
 3. **Correction** (correctif code, mise à jour dépendance, patch IaC) ou exception temporaire bornée.
 4. **Re-vérification automatique** par le pipeline avant clôture et signature Cosign.

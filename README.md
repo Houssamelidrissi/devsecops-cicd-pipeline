@@ -14,7 +14,7 @@ Commit / PR
   ├── Conteneur     : Trivy Image + SBOM Syft (CycloneDX & SPDX)
   ├── Staging/DAST  : Docker Compose durci + OWASP ZAP Baseline
   ├── Quality Gate  : scripts/quality_gate.py (policy.yml + exceptions.yml + métriques)
-  ├── Centralisation: DefectDojo API v2 (conditionnel) + Prometheus/Grafana
+  ├── Centralisation: SonarQube (scan + import SARIF + Quality Gate) + Prometheus/Grafana
   └── Livraison     : Push GHCR + Signature Keyless OIDC & Attestation SBOM (Cosign)
 ```
 
@@ -24,9 +24,9 @@ Commit / PR
 - [`.github/workflows/scorecard.yml`](.github/workflows/scorecard.yml) : audit hebdomadaire OpenSSF Scorecard de la chaîne elle-même.
 - [`.github/CODEOWNERS`](.github/CODEOWNERS) & [`.github/dependabot.yml`](.github/dependabot.yml) : revue obligatoire et mises à jour automatisées.
 - [`security/`](security/) : `policy.yml`, `exceptions.yml` (avec expiration), `.gitleaks.toml`.
-- [`scripts/`](scripts/) : `quality_gate.py` (évaluateur + résumé GitHub + métriques) et `defectdojo_upload.py`.
+- [`scripts/`](scripts/) : `quality_gate.py` (évaluateur + résumé GitHub + métriques) et `sonarqube_sync.py`.
 - [`infra/`](infra/) : Terraform (`infra/terraform/`), Kubernetes durci (`infra/k8s/`), Docker Compose staging (`infra/staging/`), Policy-as-Code Kyverno & OPA (`infra/policies/`).
-- [`monitoring/`](monitoring/) : stack locale Prometheus + Grafana.
+- [`monitoring/`](monitoring/) : stack locale SonarQube Community + Prometheus + Grafana.
 - [`docs/`](docs/) : guides d'architecture, sécurité GitHub Actions et politique de vulnérabilités.
 
 ## Brancher votre application existante
